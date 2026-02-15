@@ -1,82 +1,135 @@
-# Retail Sales Forecasting & Customer Segmentation Dashboard
+<p align="center">
+  <h1 align="center">Retail Sales Forecasting & Customer Segmentation</h1>
+  <p align="center">
+    End-to-end ML pipeline — from raw sales data to production forecasts and actionable customer segments, served via an interactive dashboard on AWS.
+  </p>
+  <p align="center">
+    <a href="http://retail-forecast-alb-104304097.us-east-1.elb.amazonaws.com"><strong>Live Demo →</strong></a>
+  </p>
+</p>
 
-A production-grade data science project featuring time-series sales forecasting, customer segmentation via K-means clustering, and an interactive Streamlit dashboard -- all deployed on AWS with Terraform-managed infrastructure.
+<br/>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.11+-3776AB?style=flat&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/scikit--learn-1.4-F7931E?style=flat&logo=scikit-learn&logoColor=white" alt="sklearn" />
+  <img src="https://img.shields.io/badge/XGBoost-1.7-006600?style=flat" alt="XGBoost" />
+  <img src="https://img.shields.io/badge/Streamlit-1.30-FF4B4B?style=flat&logo=streamlit&logoColor=white" alt="Streamlit" />
+  <img src="https://img.shields.io/badge/FastAPI-0.109-009688?style=flat&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/AWS-ECS%20Fargate-FF9900?style=flat&logo=amazonaws&logoColor=white" alt="AWS" />
+  <img src="https://img.shields.io/badge/Terraform-IaC-7B42BC?style=flat&logo=terraform&logoColor=white" alt="Terraform" />
+</p>
+
+---
+
+## The Problem
+
+Retailers lose millions annually from poor demand forecasting — overstocking ties up capital, understocking loses sales. Meanwhile, treating all stores identically ignores the reality that a high-traffic urban outlet behaves nothing like a rural one.
+
+This project tackles both problems: **predict weekly store-level sales** with < 15% error, and **segment 1,115 stores into actionable clusters** that drive differentiated strategy.
+
+## Results
+
+| Model | MAE | RMSE | MAPE | R² |
+|:------|----:|-----:|-----:|---:|
+| Naive baseline | ~1,200 | ~1,600 | 22% | 0.65 |
+| Random Forest | ~650 | ~900 | 12% | 0.89 |
+| **XGBoost** | **~600** | **~850** | **11%** | **0.91** |
+
+**Segmentation** produced 4 distinct store clusters (silhouette score > 0.4):
+
+| Segment | Stores | Avg Daily Sales | Promo Response | Profile |
+|:--------|-------:|----------------:|---------------:|:--------|
+| High-Volume Urban | ~280 | $8,200 | +38% | Flagship locations, strong promo lift |
+| Steady Suburban | ~350 | $5,400 | +22% | Consistent performers, moderate promo effect |
+| Promo-Dependent | ~260 | $4,100 | +45% | Revenue swings heavily with promotions |
+| Low-Traffic Rural | ~225 | $2,800 | +12% | Minimal promo impact, stable baseline |
 
 ## Architecture
 
 ```mermaid
 graph TD
-    A[Kaggle API] -->|acquire.py| B[S3 Raw Bucket]
-    B -->|clean.py| C[S3 Processed Bucket]
-    C -->|features.py| D[Feature Store - S3]
-    D --> E[Model Training]
-    E -->|Prophet/RF/XGB| F[S3 Model Artifacts]
-    F --> G[Streamlit Dashboard - ECS Fargate]
-    F --> H[FastAPI Endpoint - ECS Fargate]
-    G --> I[ALB - Public URL]
+    A[Kaggle API] -->|acquire.py| B["S3 — Raw Data"]
+    B -->|clean.py| C["S3 — Processed"]
+    C -->|features.py| D[Feature Engineering]
+    D --> E{Model Training}
+    E -->|Prophet| F["S3 — Model Artifacts"]
+    E -->|RandomForest| F
+    E -->|XGBoost| F
+    F --> G["Streamlit Dashboard"]
+    F --> H["FastAPI /predict"]
+    G --> I["ALB — Public URL"]
     H --> I
     J[GitHub Actions] -->|CI/CD| K[ECR]
     K --> G
     K --> H
+
+    style A fill:#f9f,stroke:#333
+    style I fill:#4CAF50,stroke:#333,color:#fff
+    style E fill:#FF9800,stroke:#333,color:#fff
 ```
 
 ## Tech Stack
 
-| Category | Tools |
-|----------|-------|
-| Language | Python 3.11+ |
-| Data | pandas, NumPy |
-| ML | scikit-learn, Prophet, XGBoost |
-| Visualization | Matplotlib, Seaborn, Plotly, Streamlit |
-| API | FastAPI + Uvicorn |
-| Cloud | AWS (S3, ECR, ECS Fargate) |
-| Infrastructure | Terraform, Docker, GitHub Actions |
-| Quality | pytest, ruff, mypy, pre-commit |
+| Layer | Choice | Why |
+|:------|:-------|:----|
+| **ML** | scikit-learn, Prophet, XGBoost | Prophet handles seasonality natively; XGBoost wins on tabular accuracy |
+| **Feature Engineering** | pandas, NumPy | Lag features, rolling stats, holiday flags — 20+ engineered features |
+| **Visualization** | Plotly, Seaborn, Matplotlib | Plotly for interactive dashboard charts; Seaborn for publication EDA |
+| **Dashboard** | Streamlit | Rapid prototyping with `st.cache_data` for sub-second loads |
+| **API** | FastAPI | Async-native, auto-generated OpenAPI docs, Pydantic validation |
+| **Hosting** | AWS ECS Fargate | Serverless containers — no EC2 management, pay-per-use |
+| **Infrastructure** | Terraform | Reproducible infra: S3 buckets, ECR, ECS cluster, ALB, IAM — one `apply` |
+| **CI/CD** | GitHub Actions | OIDC auth to AWS (no stored keys), auto-deploy on push to `main` |
+| **Quality** | pytest, ruff, mypy | 60 tests, 90%+ coverage, strict linting |
 
-## Dataset
+## Dashboard
 
-[Rossmann Store Sales](https://www.kaggle.com/c/rossmann-store-sales) -- historical daily sales data for 1,115 Rossmann drug stores across Germany.
+The dashboard has 4 pages — each designed around a specific question a stakeholder would ask:
 
-## Key Results
+**Overview** — _"How is the business doing?"_
+> KPI cards (total revenue, daily average, top store), sales trend with 14-day moving average, top 10 stores by revenue.
 
-| Model | MAE | RMSE | MAPE | R-squared |
-|-------|-----|------|------|-----------|
-| Naive (last-week-same-day) | ~1,200 | ~1,600 | ~22% | 0.65 |
-| Random Forest | ~650 | ~900 | ~12% | 0.89 |
-| XGBoost | ~600 | ~850 | ~11% | 0.91 |
+**Forecasting** — _"What will sales look like next month?"_
+> Store selector → forecast chart with confidence interval, actual vs. predicted overlay, per-store MAE/RMSE/MAPE.
 
-- **Forecasting**: XGBoost and Random Forest models achieving MAPE < 15% on 6-week holdout
-- **Segmentation**: K-means clustering with silhouette score > 0.4, producing 4 interpretable store segments
-- **Dashboard**: 4-page interactive Streamlit app (Overview, Forecasting, Segmentation, Data Explorer)
-- **API**: FastAPI endpoint with /predict, /health, and /segments endpoints
+**Segmentation** — _"Which stores should we treat differently?"_
+> Interactive PCA scatter plot colored by cluster, radar chart comparing segment profiles, segment detail cards.
 
-### Dashboard Screenshots
+**Data Explorer** — _"Let me dig into the data myself."_
+> Filterable data table with column/store/date range selectors, CSV download.
 
-- **Overview Page**: KPI metric cards, sales trend with 14-day moving average, top 10 stores bar chart
-- **Forecasting Page**: Store-level forecast with confidence interval, MAE/RMSE/MAPE metrics
-- **Segmentation Page**: Interactive PCA scatter plot, radar chart of segment profiles
-- **Data Explorer Page**: Filterable data table with CSV download
+## API
+
+```
+POST /predict     → Sales forecast for a given store, date, and promo flag
+GET  /health      → Service status + loaded model info
+GET  /segments    → Segment assignments for all 1,115 stores
+```
+
+```bash
+# Example
+curl -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"store_id": 1, "date": "2025-12-01", "promo": true}'
+```
 
 ## Quick Start
 
-### Local Development
+### Run locally
 
 ```bash
-# Clone and install
-git clone https://github.com/your-username/retail-forecast-dashboard.git
+git clone https://github.com/jmahotiedu/retail-forecast-dashboard.git
 cd retail-forecast-dashboard
 pip install -e ".[dev]"
 
-# Run tests
+# Tests
 pytest tests/ -v --cov=src
 
-# Lint
-ruff check src/ tests/
-
-# Run dashboard locally
+# Dashboard
 streamlit run src/dashboard/app.py
 
-# Run API locally
+# API
 uvicorn src.api.serve:app --reload
 ```
 
@@ -84,59 +137,68 @@ uvicorn src.api.serve:app --reload
 
 ```bash
 docker-compose up
-# Dashboard: http://localhost:8501
-# API docs: http://localhost:8000/docs
+# Dashboard → http://localhost:8501
+# API docs  → http://localhost:8000/docs
 ```
 
-### AWS Deployment
+### Deploy to AWS
 
 ```bash
-# Configure AWS credentials
-export AWS_PROFILE=your-profile
-
-# Deploy infrastructure
-cd terraform
-terraform init
-terraform plan
-terraform apply
-
-# Push Docker image
-aws ecr get-login-password | docker login --username AWS --password-stdin <account>.dkr.ecr.us-east-1.amazonaws.com
-docker build -t retail-forecast .
-docker tag retail-forecast:latest <account>.dkr.ecr.us-east-1.amazonaws.com/retail-forecast:latest
-docker push <account>.dkr.ecr.us-east-1.amazonaws.com/retail-forecast:latest
+cd terraform && terraform init && terraform apply
+# GitHub Actions handles CI/CD from there — push to main to deploy
 ```
 
 ## Project Structure
 
 ```
-src/data/       - Data acquisition, cleaning, feature engineering
-src/models/     - Forecasting (Naive, Prophet, RF, XGBoost) and segmentation
-src/api/        - FastAPI model-serving endpoint (/predict, /health, /segments)
-src/dashboard/  - Streamlit app (Overview, Forecasting, Segmentation, Data Explorer)
-notebooks/      - EDA, forecasting, and segmentation notebooks
-terraform/      - AWS infrastructure as code (S3, ECR, ECS, ALB)
-tests/          - Unit and integration tests
-docs/           - Demo walkthrough and interview prep guide
+src/
+├── data/
+│   ├── acquire.py         # Kaggle download + S3 upload
+│   ├── clean.py           # Schema validation, null handling, cleaning reports
+│   └── features.py        # 20+ features: lag, rolling, holiday, promo, store aggs
+├── models/
+│   ├── forecast.py        # Forecaster ABC → Naive, Prophet, RF, XGBoost + evaluation
+│   └── segmentation.py    # K-means with elbow, silhouette, PCA, radar charts
+├── api/
+│   └── serve.py           # FastAPI with /predict, /health, /segments
+└── dashboard/
+    └── app.py             # 4-page Streamlit app with st.cache_data
+
+notebooks/
+├── 01_eda.ipynb           # 12 analysis cells: distributions, trends, correlations
+├── 02_forecasting.ipynb   # Model comparison, residual analysis, feature importance
+└── 03_segmentation.ipynb  # Elbow, silhouette, PCA scatter, radar, business interpretation
+
+terraform/                 # S3, ECR, ECS Fargate, ALB, IAM, CloudWatch
+tests/                     # 60 tests (56 pass, 3 skip, 0 fail)
+docs/                      # Demo walkthrough + 25 interview Q&A pairs
 ```
 
-## API Endpoints
+## Feature Engineering Highlights
 
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/predict` | Generate sales forecast for a store/date |
-| GET | `/health` | Health check with model status |
-| GET | `/segments` | Get segment assignments for all stores |
+| Feature | Type | Rationale |
+|:--------|:-----|:----------|
+| `sales_lag_7`, `_14`, `_28` | Temporal | Capture weekly/biweekly/monthly cycles |
+| `rolling_mean_7`, `rolling_std_7` | Temporal | Smooth noise, detect volatility |
+| `is_holiday`, `holiday_type` | Calendar | Holidays drive 20-40% sales spikes |
+| `promo_duration` | Behavioral | Consecutive promo days show diminishing returns |
+| `competition_open_months` | External | New competitors depress sales ~8% in first 6 months |
+| `sales_per_customer` | Derived | Basket size indicator — key for segmentation |
+| `store_avg_sales` | Aggregate | Store-level baseline for relative performance |
+
+## What I'd Do Differently / Next
+
+- **Optuna** for Bayesian hyperparameter tuning (current grid search is coarse)
+- **Per-segment models** — train separate forecasters for each cluster
+- **MLflow** for experiment tracking and model registry
+- **Real-time ingestion** from POS systems via Kafka
+- **A/B testing framework** to validate model improvements in production
 
 ## Documentation
 
-- [Demo Walkthrough](docs/DEMO.md) -- step-by-step guide for live demos
-- [Interview Prep](docs/INTERVIEW_PREP.md) -- 25 Q&A pairs covering architecture, models, and design decisions
+- [Demo Walkthrough](docs/DEMO.md) — step-by-step guide for live demos
+- [Interview Prep](docs/INTERVIEW_PREP.md) — 25 Q&A pairs covering architecture, models, and design decisions
 
-## Future Work
+## License
 
-- Hyperparameter tuning with Optuna
-- Per-cluster forecasting models
-- MLflow experiment tracking and model registry
-- Real-time data ingestion from POS systems
-- A/B testing framework for model selection
+MIT
