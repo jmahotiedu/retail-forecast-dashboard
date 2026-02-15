@@ -6,11 +6,13 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends gcc && \
     rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
+COPY requirements.txt pyproject.toml ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ src/
 COPY .env.example .env
+
+RUN pip install --no-cache-dir -e .
 
 EXPOSE 8501 8000
 
