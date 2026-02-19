@@ -10,6 +10,11 @@
 
 <br/>
 
+## Live Cloud Deployment
+
+- Live URL: `http://retail-forecast-alb-104304097.us-east-1.elb.amazonaws.com`
+- Infra: ECS Fargate (API + Streamlit), ALB, ECR, Terraform
+
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11+-3776AB?style=flat&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/scikit--learn-1.4-F7931E?style=flat&logo=scikit-learn&logoColor=white" alt="sklearn" />
