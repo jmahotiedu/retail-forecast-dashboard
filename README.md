@@ -9,9 +9,10 @@
 
 ## Cloud Deployment Status
 
-Cloud infrastructure was deployed live on AWS on 2026-02-18, validated via smoke checks on 2026-02-19, and deprovisioned on 2026-02-19 to manage costs.
+This project is currently live on AWS as of 2026-02-24.
 
-- Historical ALB URL (now deprovisioned): `http://retail-forecast-alb-104304097.us-east-1.elb.amazonaws.com`
+- Live URL: `http://retail-forecast-alb-104304097.us-east-1.elb.amazonaws.com`
+- Last verified (2026-02-24): `GET /` -> `200`, `GET /docs` -> `200`, `GET /api/health` -> `200`
 - Infra: ECS Fargate (API + Streamlit), ALB, ECR, Terraform
 - Repro steps: `cd terraform && terraform init && terraform apply`
 
