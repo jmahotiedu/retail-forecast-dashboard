@@ -13,7 +13,7 @@ Step-by-step guide for demonstrating the Retail Sales Forecasting & Customer Seg
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/retail-forecast-dashboard.git
+git clone https://github.com/jmahotiedu/retail-forecast-dashboard.git
 cd retail-forecast-dashboard
 
 # 2. Create virtual environment and install

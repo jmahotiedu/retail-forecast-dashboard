@@ -3,19 +3,21 @@
   <p align="center">
     End-to-end ML pipeline — from raw sales data to production forecasts and actionable customer segments, served via an interactive dashboard on AWS.
   </p>
-  <p align="center">
-    <a href="http://retail-forecast-alb-104304097.us-east-1.elb.amazonaws.com"><strong>Live Demo →</strong></a>
-  </p>
 </p>
 
 <br/>
 
-## Live Cloud Deployment
+## Cloud Deployment Status
 
-- Live URL: `http://retail-forecast-alb-104304097.us-east-1.elb.amazonaws.com`
+Cloud infrastructure was deployed live on AWS on 2026-02-18, validated via smoke checks on 2026-02-19, and deprovisioned on 2026-02-19 to manage costs.
+
+- Historical ALB URL (now deprovisioned): `http://retail-forecast-alb-104304097.us-east-1.elb.amazonaws.com`
 - Infra: ECS Fargate (API + Streamlit), ALB, ECR, Terraform
+- Repro steps: `cd terraform && terraform init && terraform apply`
 
 <p align="center">
+  <a href="https://github.com/jmahotiedu/retail-forecast-dashboard/actions/workflows/ci.yml"><img src="https://github.com/jmahotiedu/retail-forecast-dashboard/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License" />
   <img src="https://img.shields.io/badge/python-3.11+-3776AB?style=flat&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/scikit--learn-1.4-F7931E?style=flat&logo=scikit-learn&logoColor=white" alt="sklearn" />
   <img src="https://img.shields.io/badge/XGBoost-1.7-006600?style=flat" alt="XGBoost" />
@@ -86,7 +88,7 @@ graph TD
 | **Hosting** | AWS ECS Fargate | Serverless containers — no EC2 management, pay-per-use |
 | **Infrastructure** | Terraform | Reproducible infra: S3 buckets, ECR, ECS cluster, ALB, IAM — one `apply` |
 | **CI/CD** | GitHub Actions | OIDC auth to AWS (no stored keys), auto-deploy on push to `main` |
-| **Quality** | pytest, ruff, mypy | 60 tests, 90%+ coverage, strict linting |
+| **Quality** | pytest, ruff, mypy | 59 tests (56 pass, 3 skip), 90%+ coverage, strict linting |
 
 ## Dashboard
 
@@ -175,7 +177,7 @@ notebooks/
 └── 03_segmentation.ipynb  # Elbow, silhouette, PCA scatter, radar, business interpretation
 
 terraform/                 # S3, ECR, ECS Fargate, ALB, IAM, CloudWatch
-tests/                     # 60 tests (56 pass, 3 skip, 0 fail)
+tests/                     # 59 tests (56 pass, 3 skip, 0 fail)
 docs/                      # Demo walkthrough + 25 interview Q&A pairs
 ```
 
